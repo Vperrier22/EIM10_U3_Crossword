@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crossword – Unit 3 Working world</title>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--green:#2e9d5b;--green-d:#1f7442;--green-l:#e3f5ea;--yellow:#ffd23f;--yellow-l:#fff6d1;--ink:#24343a;--red:#e2574c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--green-l),var(--yellow-l));min-height:100vh}
+header{text-align:center;padding:24px 16px 8px}
+h1{font-family:Chewy,cursive;font-weight:400;font-size:2.6rem;margin:0;color:var(--green-d)}
+.sub{margin:4px 0 0;font-weight:600}
+.wrap{max-width:1250px;margin:0 auto;padding:12px 16px 40px;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start}
+.card{background:#fff;border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.08);padding:18px}
+.gridcard{flex:0 1 auto}
+.clues{flex:1 1 340px;max-width:460px;max-height:86vh;overflow:auto}
+#current{background:var(--yellow);border-radius:14px;padding:10px 14px;font-weight:800;margin-bottom:12px;min-height:44px}
+#grid{display:grid;gap:0;border:2px solid var(--ink);width:max-content;margin:0 auto;background:transparent}
+.cell{width:30px;height:30px;position:relative}
+.cell.on{background:#fff;outline:1px solid #6b7b80}
+.cell input{width:100%;height:100%;border:0;text-align:center;font:800 17px Nunito,sans-serif;text-transform:uppercase;background:transparent;color:var(--ink);padding:0;caret-color:transparent;cursor:pointer}
+.cell input:focus{outline:none}
+.cell .n{position:absolute;top:0;left:2px;font-size:9px;font-weight:800;pointer-events:none;color:#444}
+.cell.word{background:var(--yellow-l)}
+.cell.active{background:var(--yellow)}
+.cell.bad input{color:var(--red)}
+.cell.good input{color:var(--green-d)}
+.cell.revealed input{color:#2b64c4}
+h2{font-family:Chewy,cursive;font-weight:400;color:var(--green-d);margin:10px 0 6px;font-size:1.6rem}
+ol{list-style:none;padding:0;margin:0}
+li{padding:5px 8px;border-radius:10px;cursor:pointer;line-height:1.3}
+li:hover{background:var(--green-l)}
+li.sel{background:var(--yellow)}
+li.done{color:#8a9a9e;text-decoration:line-through}
+li b{display:inline-block;min-width:26px}
+.len{color:#7a8a8e;font-size:.9em}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+button{font:800 .95rem Nunito,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
+button.alt{background:var(--yellow);color:var(--ink);box-shadow:0 3px 0 #c9a21c}
+button.ghost{background:#fff;color:var(--ink);box-shadow:0 3px 0 #ccd}
+button:active{transform:translateY(2px);box-shadow:none}
+#msg{text-align:center;font-weight:800;margin-top:10px;min-height:1.4em}
+.tip{font-size:.85rem;color:#5b6b70;text-align:center;margin-top:8px}
+footer{text-align:center;font-size:.8rem;color:#5b6b70;padding-bottom:20px}
+@media (max-width:820px){.cell{width:22px;height:22px}.cell input{font-size:13px}.cell .n{font-size:7px}}
+@media (max-width:560px){.cell{width:15px;height:15px}.cell input{font-size:10px}.cell .n{font-size:5px;left:1px}}
+@media print{
+  body{background:#fff}.btns,#current,#msg,.tip{display:none!important}
+  .card{box-shadow:none;padding:0}.clues{max-height:none;overflow:visible;max-width:none}
+  .wrap{display:block}.cell{width:24px;height:24px}.cell input{color:transparent!important}
+  .cell.word,.cell.active{background:#fff}.clue-cols{columns:2;font-size:.85rem}li{padding:1px 0}
+  h1{font-size:2rem} .gridcard{page-break-after:always}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Unit 3 – Working world</h1>
+  <p class="sub">Crossword · Jobs, places people work, work and money</p>
+</header>
+<div class="wrap">
+  <div class="card gridcard">
+    <div id="current">Clique sur une case pour commencer.</div>
+    <div id="grid"></div>
+    <div class="btns">
+      <button id="check">✔ Vérifier</button>
+      <button class="alt" id="hint">💡 Une lettre</button>
+      <button class="ghost" id="clear">↺ Effacer</button>
+      <button class="ghost" id="print">🖨 Imprimer</button>
+      <button class="ghost" id="sol">🔒 Solution</button>
+    </div>
+    <div id="msg"></div>
+    <p class="tip">Écris le mot en anglais. Les espaces, apostrophes et tirets ne s'écrivent pas (ex. <i>full-time</i> → FULLTIME).<br>Clique deux fois sur une case ou appuie sur Espace pour changer de sens.</p>
+  </div>
+  <div class="card clues">
+    <div class="clue-cols">
+      <h2>Across →</h2><ol id="A"></ol>
+      <h2>Down ↓</h2><ol id="D"></ol>
+    </div>
+  </div>
+</div>
+<footer>V. Kalinijabo · English in Mind · Unit 3</footer>
+<script>
+const DATA = {"rows": 25, "cols": 23, "words": [{"ans": "COMPUTERPROGRAMMER", "en": "computer programmer", "clue": "programmeur", "len": "8,10", "r": 9, "c": 5, "d": "A", "n": 14}, {"ans": "FLIGHTATTENDANT", "en": "flight attendant", "clue": "membre de l'équipage (d'un avion)", "len": "6,9", "r": 6, "c": 16, "d": "D", "n": 11}, {"ans": "POLICESTATION", "en": "police station", "clue": "poste de police, commissariat", "len": "6,7", "r": 14, "c": 9, "d": "A", "n": 19}, {"ans": "DEPARTMENTSTORE", "en": "department store", "clue": "grand magasin", "len": "10,5", "r": 19, "c": 8, "d": "A", "n": 26}, {"ans": "RAILWAYSTATION", "en": "railway station", "clue": "gare ferroviaire", "len": "7,7", "r": 4, "c": 18, "d": "D", "n": 8}, {"ans": "FIRESTATION", "en": "fire station", "clue": "caserne de pompiers", "len": "4,7", "r": 16, "c": 6, "d": "A", "n": 20}, {"ans": "PETROLSTATION", "en": "petrol station", "clue": "station-service", "len": "6,7", "r": 0, "c": 10, "d": "D", "n": 3}, {"ans": "UNIVERSITY", "en": "university", "clue": "université", "len": "10", "r": 4, "c": 13, "d": "A", "n": 7}, {"ans": "TRAVELAGENTS", "en": "travel agent's", "clue": "agence de voyages", "len": "6,6", "r": 2, "c": 10, "d": "A", "n": 5}, {"ans": "FIREFIGHTER", "en": "firefighter", "clue": "pompier", "len": "11", "r": 12, "c": 6, "d": "D", "n": 17}, {"ans": "POCKETMONEY", "en": "pocket money", "clue": "argent de poche", "len": "6,5", "r": 0, "c": 10, "d": "A", "n": 3}, {"ans": "HAIRDRESSER", "en": "hairdresser", "clue": "coiffeur", "len": "11", "r": 6, "c": 3, "d": "A", "n": 9}, {"ans": "ARCHITECT", "en": "architect", "clue": "architecte", "len": "9", "r": 2, "c": 5, "d": "D", "n": 4}, {"ans": "FULLTIME", "en": "full-time", "clue": "à plein temps", "len": "4,4", "r": 13, "c": 1, "d": "A", "n": 18}, {"ans": "PARTTIME", "en": "part-time", "clue": "à temps partiel", "len": "4,4", "r": 7, "c": 14, "d": "D", "n": 12}, {"ans": "ENGINEER", "en": "engineer", "clue": "ingénieur", "len": "8", "r": 21, "c": 6, "d": "A", "n": 29}, {"ans": "CHEMISTS", "en": "chemist's", "clue": "pharmacie", "len": "8", "r": 17, "c": 22, "d": "D", "n": 22}, {"ans": "BUILDER", "en": "builder", "clue": "maçon", "len": "7", "r": 0, "c": 8, "d": "D", "n": 2}, {"ans": "HOSPITAL", "en": "hospital", "clue": "hôpital", "len": "8", "r": 6, "c": 3, "d": "D", "n": 9}, {"ans": "GARAGE", "en": "garage", "clue": "garage (lieu où on répare les voitures)", "len": "6", "r": 7, "c": 22, "d": "D", "n": 13}, {"ans": "SPEND", "en": "spend", "clue": "dépenser (de l'argent)", "len": "5", "r": 18, "c": 10, "d": "D", "n": 24}, {"ans": "FARMER", "en": "farmer", "clue": "agriculteur", "len": "6", "r": 22, "c": 1, "d": "A", "n": 31}, {"ans": "NURSE", "en": "nurse", "clue": "infirmier", "len": "5", "r": 20, "c": 3, "d": "D", "n": 28}, {"ans": "SAVINGS", "en": "savings", "clue": "économies", "len": "7", "r": 18, "c": 1, "d": "A", "n": 23}, {"ans": "MECHANIC", "en": "mechanic", "clue": "mécanicien", "len": "8", "r": 24, "c": 2, "d": "A", "n": 32}, {"ans": "OFFICE", "en": "office", "clue": "bureau", "len": "6", "r": 6, "c": 15, "d": "A", "n": 10}, {"ans": "FACTORY", "en": "factory", "clue": "usine", "len": "7", "r": 3, "c": 0, "d": "A", "n": 6}, {"ans": "EARN", "en": "earn", "clue": "gagner (de l'argent)", "len": "4", "r": 21, "c": 12, "d": "D", "n": 30}, {"ans": "VET", "en": "vet", "clue": "vétérinaire", "len": "3", "r": 11, "c": 1, "d": "A", "n": 15}, {"ans": "DOCTOR", "en": "doctor", "clue": "médecin", "len": "6", "r": 18, "c": 20, "d": "D", "n": 25}, {"ans": "WORK", "en": "work", "clue": "travailler (verbe)", "len": "4", "r": 11, "c": 9, "d": "A", "n": 16}, {"ans": "JOB", "en": "job", "clue": "travail (un emploi)", "len": "3", "r": 0, "c": 6, "d": "A", "n": 1}, {"ans": "PAY", "en": "pay", "clue": "payer (verbe)", "len": "3", "r": 17, "c": 2, "d": "D", "n": 21}, {"ans": "SAVE", "en": "save", "clue": "économiser (de l'argent)", "len": "4", "r": 19, "c": 18, "d": "D", "n": 27}]};
+const SOL_HASH = "34dcf2bd7b2b65134c416939062d0767ef48117fed4616592b9c7e7d86f592bd";
+const R=DATA.rows,C=DATA.cols,W=DATA.words;
+W.forEach((w,i)=>{w.id=i;w.cells=[];for(let k=0;k<w.ans.length;k++){w.cells.push(w.d==='A'?[w.r,w.c+k]:[w.r+k,w.c]);}});
+const sol={},cellWords={},nums={};
+W.forEach(w=>{w.cells.forEach(([r,c],k)=>{const key=r+','+c;sol[key]=w.ans[k];(cellWords[key]=cellWords[key]||{})[w.d]=w;});nums[w.r+','+w.c]=w.n;});
+const g=document.getElementById('grid');g.style.gridTemplateColumns=`repeat(${C},auto)`;
+const inputs={};
+for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+  const d=document.createElement('div');d.className='cell';const key=r+','+c;
+  if(sol[key]){d.classList.add('on');const inp=document.createElement('input');inp.maxLength=1;inp.dataset.key=key;inp.setAttribute('autocomplete','off');inp.setAttribute('autocapitalize','characters');d.appendChild(inp);inputs[key]=inp;
+    if(nums[key]){const s=document.createElement('span');s.className='n';s.textContent=nums[key];d.appendChild(s);} }
+  g.appendChild(d);
+}
+['A','D'].forEach(dir=>{const ol=document.getElementById(dir);W.filter(w=>w.d===dir).sort((a,b)=>a.n-b.n).forEach(w=>{const li=document.createElement('li');li.innerHTML=`<b>${w.n}</b>${w.clue} <span class="len">(${w.len})</span>`;li.onclick=()=>{select(w);inputs[firstEmpty(w)].focus();};w.li=li;ol.appendChild(li);});});
+let cur=null,dir='A';
+function firstEmpty(w){for(const [r,c] of w.cells){const k=r+','+c;if(!inputs[k].value)return k;}return w.cells[0].join(',');}
+function select(w){cur=w;dir=w.d;document.querySelectorAll('.cell.word,.cell.active').forEach(e=>e.classList.remove('word','active'));document.querySelectorAll('li.sel').forEach(e=>e.classList.remove('sel'));
+  w.cells.forEach(([r,c])=>inputs[r+','+c].parentNode.classList.add('word'));w.li.classList.add('sel');w.li.scrollIntoView({block:'nearest'});
+  document.getElementById('current').innerHTML=`${w.n} ${w.d==='A'?'Across':'Down'} — ${w.clue} <span class="len">(${w.len})</span>`;}
+function focusCell(k){const ws=cellWords[k];let w=ws[dir]||ws[dir==='A'?'D':'A'];if(!cur||!cur.cells.some(([r,c])=>r+','+c===k)||cur!==w&&!ws[cur.d])select(w);else if(cur.d!==dir)select(w);
+  document.querySelectorAll('.cell.active').forEach(e=>e.classList.remove('active'));inputs[k].parentNode.classList.add('active');}
+let lastKey=null;
+Object.entries(inputs).forEach(([k,inp])=>{
+  inp.addEventListener('focus',()=>focusCell(k));
+  inp.addEventListener('mousedown',e=>{if(document.activeElement===inp&&cellWords[k].A&&cellWords[k].D){dir=dir==='A'?'D':'A';select(cellWords[k][dir]);focusCell(k);}});
+  inp.addEventListener('keydown',e=>{
+    const [r,c]=k.split(',').map(Number);
+    if(e.key===' '){e.preventDefault();if(cellWords[k].A&&cellWords[k].D){dir=dir==='A'?'D':'A';select(cellWords[k][dir]);focusCell(k);}return;}
+    if(e.key==='Backspace'){e.preventDefault();clearMark(k);if(inp.value){inp.value='';}else{move(k,-1,true);}return;}
+    const arrows={ArrowRight:[0,1,'A'],ArrowLeft:[0,-1,'A'],ArrowDown:[1,0,'D'],ArrowUp:[-1,0,'D']};
+    if(arrows[e.key]){e.preventDefault();const [dr,dc,dd]=arrows[e.key];let rr=r+dr,cc=c+dc;while(rr>=0&&cc>=0&&rr<R&&cc<C){const kk=rr+','+cc;if(inputs[kk]){dir=cellWords[kk][dd]?dd:dir;inputs[kk].focus();break;}rr+=dr;cc+=dc;}return;}
+    if(e.key==='Tab'){e.preventDefault();const list=W.slice().sort((a,b)=>a.d===b.d?a.n-b.n:(a.d==='A'?-1:1));let i=list.indexOf(cur);i=(i+(e.shiftKey?-1:1)+list.length)%list.length;select(list[i]);inputs[firstEmpty(list[i])].focus();return;}
+  });
+  inp.addEventListener('input',()=>{let v=inp.value.replace(/[^a-zA-Z]/g,'').toUpperCase();inp.value=v.slice(-1);clearMark(k);if(inp.value)move(k,1,false);updateDone();});
+});
+function clearMark(k){inputs[k].parentNode.classList.remove('bad','good');}
+function move(k,step,back){if(!cur)return;const idx=cur.cells.findIndex(([r,c])=>r+','+c===k);const n=cur.cells[idx+step];if(n){const nk=n.join(',');if(back){inputs[nk].value='';clearMark(nk);}inputs[nk].focus();}}
+function updateDone(){let all=true;W.forEach(w=>{const ok=w.cells.every(([r,c])=>inputs[r+','+c].value===w.ans[w.cells.findIndex(x=>x[0]===r&&x[1]===c)]);w.li.classList.toggle('done',ok);if(!ok)all=false;});
+  if(all)msg('🎉 Bravo ! Tu as terminé le mot croisé !','var(--green-d)');}
+function msg(t,col){const m=document.getElementById('msg');m.textContent=t;m.style.color=col||'inherit';}
+document.getElementById('check').onclick=()=>{let wrong=0,empty=0;Object.entries(inputs).forEach(([k,i])=>{clearMark(k);if(!i.value)empty++;else if(i.value!==sol[k]){i.parentNode.classList.add('bad');wrong++;}else i.parentNode.classList.add('good');});
+  updateDone();if(!wrong&&!empty)return;msg(wrong?`${wrong} lettre(s) fausse(s) en rouge. ${empty} case(s) vide(s).`:`Aucune erreur ! Encore ${empty} case(s) à remplir.`,wrong?'var(--red)':'var(--green-d)');};
+document.getElementById('hint').onclick=()=>{if(!cur){msg('Choisis d\'abord un mot.');return;}const c=cur.cells.find(([r,c])=>inputs[r+','+c].value!==sol[r+','+c]);if(!c){msg('Ce mot est déjà juste !','var(--green-d)');return;}const k=c.join(',');inputs[k].value=sol[k];clearMark(k);inputs[k].parentNode.classList.add('revealed');inputs[k].focus();updateDone();};
+document.getElementById('clear').onclick=()=>{if(!confirm('Effacer toute la grille ?'))return;Object.entries(inputs).forEach(([k,i])=>{i.value='';i.parentNode.classList.remove('bad','good','revealed');});updateDone();msg('');};
+document.getElementById('print').onclick=()=>window.print();
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+document.getElementById('sol').onclick=async()=>{const p=prompt('Mot de passe enseignant :');if(p===null)return;if(await sha(p.trim())!==SOL_HASH){msg('Mot de passe incorrect.','var(--red)');return;}
+  Object.entries(inputs).forEach(([k,i])=>{i.value=sol[k];i.parentNode.classList.remove('bad','good');i.parentNode.classList.add('revealed');});updateDone();msg('Solution affichée.','#2b64c4');};
+</script>
+</body>
+</html>
